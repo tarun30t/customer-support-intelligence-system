@@ -46,7 +46,7 @@ The specified local path `/home/tarun/projects/customer-support-intelligence-sys
 
 ## 4. Added Code and Documentation
 
-- `src/data/analyze_targets.py`: streaming eligible narrative scan; JSON statistics and requested Product/Issue figures.
+- `src/data/analyze_targets.py`: streaming eligible narrative scan; JSON statistics and three requested Product/Issue charts.
 - `src/data/prepare_modelling_data.py`: streaming raw CSV filter; conservative text cleanup; preserves Product and Issue; deterministic 80/20 stratified split with seed 42 where feasible.
 - `README_EXECUTION.md`: local run commands.
 - `reports/eda/target_decision.md`: target rationale.
@@ -97,7 +97,6 @@ Expected outputs:
 - `reports/figures/product_class_distribution.png`
 - `reports/figures/dominant_credit_reporting_comparison.png`
 - `reports/figures/issue_class_distribution.png`
-- `reports/figures/issue_top15_distribution.png`
 - `data/processed/cfpb_product_modelling_dataset.csv.gz`
 - `data/processed/product_class_distribution.csv`
 - `data/processed/issue_class_distribution_narrative_subset.csv`
