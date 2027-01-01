@@ -139,12 +139,6 @@ def main() -> None:
         "Issue class distribution (eligible complaints with narratives)",
         args.output_dir / "issue_class_distribution.png",
     )
-    plot_counts(
-        issue_counts,
-        "Issue class distribution — top 15 classes",
-        args.output_dir / "issue_top15_distribution.png",
-        top_n=15,
-    )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 
 
