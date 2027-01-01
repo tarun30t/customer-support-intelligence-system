@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 START_DATE = "2022-01-01"
-END_DATE = "2026-08-11"
+END_DATE = "2025-12-31"
 REQUIRED_COLUMNS = {"Product", "Date received", "Consumer complaint narrative"}
 OUTPUT_FIELDS = [
     "complaint_id", "complaint_date", "text", "product", "product_original", "issue"
@@ -144,8 +144,9 @@ def prepare(input_csv: Path, output_dir: Path) -> dict:
 
         metadata = {
             "source_file": str(input_csv),
-            "snapshot": "2026-08-11",
-            "date_range": {"start_inclusive": START_DATE, "end_inclusive": END_DATE},
+            "source_snapshot": "CFPB snapshot dated 2026-08-11",
+            "modelling_date_range": {"start_inclusive": START_DATE, "end_inclusive": END_DATE},
+            "exclusion_note": "Records dated 2026-01-01 through 2026-08-11 are excluded from this initial modelling dataset pending investigation of the observed 2026 Product distribution shift.",
             "target": "product (harmonized)",
             "product_mapping": PRODUCT_MAPPING,
             "original_product_labels_preserved": True,
@@ -169,10 +170,7 @@ def prepare(input_csv: Path, output_dir: Path) -> dict:
                 "missing_product_within_date_range": missing_product_rows,
                 "empty_narrative_with_product": empty_narrative_rows,
             },
-            "split": (
-                "Not assigned yet. Choose stratified or chronological evaluation "
-                "after reviewing year-wise class distributions."
-            ),
+            "split": "Not assigned yet. Initial plan is a random stratified train/validation/test split; exact proportions and seed will be selected and documented before model training.",
             "outputs": [
                 output_path.name,
                 product_path.name,
