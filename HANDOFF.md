@@ -2,112 +2,141 @@
 ## Execution Handoff
 
 **Project:** Customer Support Intelligence System — Ticket Classification and Analytics  
-**Current Session:** Execution Chat 03 — Target Finalization and Modelling Dataset Preparation  
+**Current Session:** Execution Chat 03 — Dataset analysis and preparation  
 **Last Updated:** January 1, 2027  
-**Session Status:** Partial completion — actual source-data execution remains pending
+**Session Status:** Target analysis completed; 2022–2025 modelling dataset script configured; local dataset generation pending
 
 ---
 
-## 1. Session Objective
+## 1. Project and Working Decisions
 
-Finalize Product/Issue target decisions, create minimal target-analysis and dataset-preparation scripts, prepare a reproducible Product modelling dataset, and update project documentation.
+- GitHub `main` is the source of truth.
+- Do not change project scope or architecture without the user's explicit approval.
+- Preserve the distinction between code changes, local data-generation results and verified modelling results.
+- The user wants engineering decisions and their rationale documented, not just the final preparation steps. Record observations, alternatives considered, rationale, decisions and limitations as they occur.
+- Do not commit raw or processed complaint data.
 
-## 2. Repository Inspection
+## 2. Dataset and Source
 
-Execution Chat 03 reviewed the GitHub `main` branch and:
-- `PROJECT_SPEC.md`
-- `PROJECT_STATE.md`
-- prior `HANDOFF.md`
-- `reports/eda/eda_findings.md`
-- `README.md`
+- Dataset: CFPB Consumer Complaint Database.
+- Snapshot: August 11, 2026, obtained from the previously verified third-party Hugging Face mirror.
+- Raw CSV (user's WSL environment): `data/raw/cfpb_snapshot_2026-08-11/complaints.csv`.
+- Previously verified snapshot counts: 17,021,062 total rows; 14,608,202 rows in the date window January 1, 2022–August 11, 2026; 2,966,449 eligible rows with non-empty narratives and Product.
+- Raw and processed data remain local and are ignored by Git.
 
-The approved architecture and scope were not changed. GitHub remains the source of truth.
+## 3. Target and Dataset Analysis Decisions
 
-The specified local path `/home/tarun/projects/customer-support-intelligence-system` and raw CSV were not mounted in this execution environment. The GitHub tree contained repository scaffolding and documentation but no raw dataset.
+### Product selected as the primary target
 
-## 3. Target Decisions
+Product is retained as the primary prediction target because the project aims to classify consumer complaint narratives into meaningful financial-product categories. Issue remains auxiliary metadata; it is not currently a second classifier target.
 
-### Product
+### Product label harmonization
 
-- Keep Product as the primary target.
-- Keep the two dominant credit-reporting labels separate.
-- Do not apply any other Product label mapping.
-- Prior narrative counts: 1,671,759 and 458,587 (combined 2,130,346; approximately 71.8% of 2,966,449 narrative-bearing eligible complaints).
-- The temporal succession and overlap suggest a taxonomy transition but do not prove semantic equivalence. Other historical Product variants also exist.
-- Preserve source Product strings in the modelling dataset.
+The original Product labels:
+- `Credit reporting or other personal consumer reports`: 1,671,759 narrative-bearing complaints.
+- `Credit reporting, credit repair services, or other personal consumer reports`: 458,587 narrative-bearing complaints.
 
-### Issue
+These are mapped to `Credit reporting or other personal consumer reports` for the harmonized target, giving 2,130,346 combined complaints in the full 2022–August 11, 2026 analysis. The original Product value is retained as `product_original` for traceability. This mapping follows the documented CFPB taxonomy revision; it is a deliberate high-level harmonization, not a claim that every historical sub-product was identical.
 
-- Retain Issue in the prepared dataset as metadata.
-- Do not include it as a second classifier target in the initial NLP pipeline yet.
-- Prior results report a 34.2% largest Issue class and approximately 67.0% top-three concentration.
-- The prior committed EDA summary does not show the complete Issue class tail. The new analysis script will calculate the class count, concentration and rare-class statistics from the raw CSV.
-- Issue therefore remains a conditional secondary target, not rejected.
+No other Product labels are merged or removed at this stage. Issue is retained as metadata.
 
-## 4. Added Code and Documentation
+### Class imbalance
 
-- `src/data/analyze_targets.py`: streaming eligible narrative scan; JSON statistics and three requested charts (Product distribution, dominant Product comparison, and Issue distribution) with Issue tail metrics.
-- `src/data/prepare_modelling_data.py`: streaming raw CSV filter; conservative text cleanup; preserves Product and Issue; deterministic 80/20 stratified split with seed 42 where feasible.
-- `README_EXECUTION.md`: local run commands.
-- `reports/eda/target_decision.md`: target rationale.
-- `PROJECT_STATE.md`: updated verified state and blockers.
+Across the full eligible narrative-bearing population, the harmonized credit-reporting class contains 2,130,346 of 2,966,449 records (approximately 71.8%). This is treated as a real-world modelling challenge, not by itself a reason to reject the dataset. Model evaluation must not rely on accuracy alone; macro F1, weighted F1, per-class precision/recall and a confusion matrix will be considered. Class weighting can be evaluated during modelling rather than altering the dataset during preparation.
 
-Text cleaning is limited to BOM/NUL replacement, whitespace collapse and trimming. Case, punctuation and wording remain. Product strings are not consolidated.
+### Year-wise distribution and split rationale
 
-The raw CSV is read in two streaming passes. The first pass counts usable rows per Product class; the second uses compact per-class NumPy masks to write the gzip dataset with a deterministic stratified split. The full dataset is never loaded into Pandas.
+Year-wise Product distributions were examined to assess whether the target mix changes materially over time and whether a chronological split is necessary.
 
-## 5. Verification Performed
+For the four complete years, the leading harmonized Product shares were:
 
-- Scripts passed Python syntax compilation.
-- Synthetic 100-row smoke tests succeeded.
-- Synthetic test created all three target charts, the compressed dataset, metadata and class distributions.
-- Synthetic result: 100 rows, 2 balanced Product classes, 80 training / 20 testing.
-- Product and product_original fields were confirmed equal for synthetic rows; split tags covered all rows.
+| Product | 2022 | 2023 | 2024 | 2025 |
+|---|---:|---:|---:|---:|
+| Credit reporting | 69.35% | 71.55% | 77.44% | 74.69% |
+| Debt collection | 9.30% | 7.31% | 8.63% | 8.23% |
+| Checking/savings | 5.35% | 5.75% | 3.62% | 4.21% |
+| Credit-card-related categories combined | 6.38% | 7.01% | 4.35% | 3.40% |
 
-Synthetic testing validates code paths only; it is not a CFPB dataset result.
+The dominant class proportions fluctuate but remain broadly similar from 2022 through 2025. This supports an initial random stratified split rather than requiring a chronological split solely because dates are present. It does not prove that narrative language or all feature distributions are temporally stable; this is a limitation to acknowledge.
 
-## 6. Not Completed / Blocker
+### 2026 distribution anomaly — investigation pending
 
-The actual CFPB `complaints.csv` was unavailable in this environment. Therefore:
-- No CFPB target visuals were generated here.
-- No actual modelling dataset was created.
-- Actual usable record count, Product class count/distribution, exclusions and train/test sizes remain unknown in this session.
-- Actual stratification feasibility is not verified.
-- No ML model has been trained.
+The 2026 original-label distribution is also the harmonized distribution for these rows because the two historical credit-reporting labels are not both present in 2026:
 
-## 7. Local Execution
+| Original Product | Count | Share |
+|---|---:|---:|
+| Debt collection | 35,486 | 33.69% |
+| Checking or savings account | 18,402 | 17.47% |
+| Credit card | 17,822 | 16.92% |
+| Money transfer, virtual currency, or money service | 8,302 | 7.88% |
+| Mortgage | 6,698 | 6.36% |
+| Vehicle loan or lease | 5,160 | 4.90% |
+| Credit reporting or other personal consumer reports | 4,274 | 4.06% |
+| Payday loan, title loan, personal loan, or advance loan | 3,618 | 3.44% |
+| Student loan | 3,409 | 3.24% |
+| Prepaid card | 1,234 | 1.17% |
+| Debt or credit management | 922 | 0.88% |
 
-From the repository root, install dependencies and run:
+This is a substantial change relative to 2022–2025. The original-label output confirms that the shift is not caused by the credit-reporting label merge. The cause is not established: possible explanations include a genuine change in complaint composition or a change in data coverage/collection. No claim is made that CFPB processing changed.
+
+**Temporary modelling decision:** Exclude records dated January 1, 2026–August 11, 2026 from the initial modelling dataset. This is a provisional, conservative scope choice while the anomaly remains unexplained. The 2026 records are not deleted from the raw source and can be included later if the investigation supports doing so.
+
+**Follow-up investigation:** Inspect monthly Product counts and shares for 2026, and compare total complaints with narrative-bearing complaints by month (if available from the source) to assess whether the shift is abrupt and/or specific to narrative availability. Do not expand into broad EDA. Revisit the exclusion only if this check provides a reason to do so.
+
+## 4. Current Dataset Preparation Script
+
+Updated `src/data/prepare_modelling_data.py` to use the initial modelling window:
+
+- Start date inclusive: `2022-01-01`.
+- End date inclusive: `2025-12-31`.
+- Thus, 2026 records are excluded from this initial modelling dataset.
+- Input is the extracted CFPB CSV.
+- Two-pass streaming CSV processing; the full dataset is not loaded into Pandas.
+- Eligibility: date in the selected window, non-empty Product, and non-empty complaint narrative.
+- Narrative text is preserved as supplied. `strip()` is used to test whether the narrative is empty; no substantive NLP cleaning is applied at this stage.
+- Harmonized Product is written to `product`; source Product is retained in `product_original`.
+- Issue is retained as metadata.
+- No resampling, class dropping, class weighting or train/test split is performed during preparation.
+- The script checks that the number of rows written in pass two matches the usable-row count from pass one.
+
+Expected outputs under `data/processed/`:
+- `cfpb_product_modelling_dataset.csv.gz`
+- `product_class_distribution.csv`
+- `product_original_class_distribution.csv`
+- `preparation_metadata.json`
+
+The prior analysis indicates approximately 2,861,122 eligible narrative-bearing records in 2022–2025 (2,966,449 total less 105,327 in 2026). Treat this as an expected cross-check, not as a substitute for the preparation script's actual output. The local run must verify exact row count, exclusions and class counts.
+
+## 5. Exact Local Execution
+
+From the repository root in WSL:
 
 ```bash
-python -m pip install matplotlib numpy
-python src/data/analyze_targets.py \
-  --input data/raw/complaints.csv \
-  --output-dir reports/figures
+git pull origin main
+
 python src/data/prepare_modelling_data.py \
-  --input data/raw/complaints.csv \
+  --input data/raw/cfpb_snapshot_2026-08-11/complaints.csv \
   --output-dir data/processed
 ```
 
-Adjust only the input path if your extracted CSV is elsewhere. Do not commit raw or processed data. The two-pass preparation script avoids a full in-memory dataset; it still performs two sequential scans of the raw CSV.
+After execution, verify:
+1. The script completes without error and the two-pass row-count check passes.
+2. `preparation_metadata.json` reports the 2022-01-01 through 2025-12-31 modelling period.
+3. The usable row count is consistent with the prior 2,861,122 estimate.
+4. Harmonized and original Product counts sum to the usable row count.
+5. `product_original` preserves the original source labels and `product` contains the intended harmonized labels.
+6. No 2026 dates appear in the prepared file.
 
-Expected outputs:
+Do not claim that the prepared dataset has been generated or verified until this local execution succeeds.
 
-- `reports/figures/target_analysis.json`
-- `reports/figures/product_class_distribution.png`
-- `reports/figures/dominant_credit_reporting_comparison.png`
-- `reports/figures/issue_class_distribution.png`
-- `data/processed/cfpb_product_modelling_dataset.csv.gz`
-- `data/processed/product_class_distribution.csv`
-- `data/processed/issue_class_distribution_narrative_subset.csv`
-- `data/processed/preparation_metadata.json`
+## 6. Next Steps
 
-## 8. Exact Next Recommended Task
-
-Execute the scripts locally in WSL against the exact August 11, 2026 CSV. Verify dataset dimensions, class distributions, exclusions and train/test sizes; review the full Issue tail and decide whether Issue is retained as a secondary target; then update `PROJECT_STATE.md` and this handoff with measured results.
-
-After that verification, the next milestone is TF-IDF, Logistic Regression and Linear SVM implementation and evaluation. Do not begin training before the prepared dataset is verified.
+1. Run the preparation script locally and share its metadata/output summary.
+2. Verify the dataset and record actual results.
+3. Then implement the agreed random stratified train/validation/test split, choosing proportions and a seed explicitly and documenting the rationale. Do not silently add a split to the preparation script.
+4. Update `PROJECT_STATE.md` after the actual dataset-generation results are available.
+5. Begin TF-IDF and baseline Logistic Regression / Linear SVM only after the prepared dataset and split are verified.
 
 ---
 
-**Handoff principle:** Code completion, synthetic smoke tests and actual source-data results are different states. Record CFPB metrics only after successful execution against the approved CSV.
+**Documentation principle:** Preserve the engineering decision trail (question, evidence, alternatives, rationale, decision and limitation) alongside the reproducible preparation procedure. Clearly distinguish prior EDA measurements from results generated by the current local run.
