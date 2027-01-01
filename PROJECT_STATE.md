@@ -2,16 +2,18 @@
 ## Project State
 
 **Last Updated:** January 1, 2027  
-**Current Milestone:** Dataset acquisition and initial EDA  
-**Overall Status:** In Progress
+**Current Milestone:** Target finalization and modelling dataset preparation  
+**Overall Status:** In Progress — actual source-data execution blocked in Execution Chat 03
 
 ---
 
 ## 1. Current Project Status
 
-The project scope and architecture are defined. The initial repository is established, and the selected CFPB dataset snapshot has been acquired, verified against the mirror's published checksum, and inspected.
+The approved CFPB August 11, 2026 snapshot was acquired and its initial population/year-wise EDA was completed in the preceding execution. Execution Chat 03 reviewed the project specification, previous state, handoff and EDA findings from GitHub.
 
-Initial population and year-wise label EDA have been completed for the agreed date range. No database, modelling, API, dashboard, or deployment implementation has started.
+The target decision is: Product remains primary; no Product labels are merged; Issue remains a possible secondary target and is retained as metadata pending final suitability review. Reproducible scripts for target analysis and modelling dataset preparation have been added and smoke-tested on a synthetic fixture.
+
+**Execution limitation:** The supplied local path `/home/tarun/projects/customer-support-intelligence-system` and raw `complaints.csv` were unavailable in the Execution Chat 03 environment. The scripts have not been run against the actual CFPB CSV. Therefore actual CFPB visuals, final modelling data, class distributions and train/test dimensions have not yet been generated or verified.
 
 ## 2. Milestone Tracking
 
@@ -22,8 +24,12 @@ Initial population and year-wise label EDA have been completed for the agreed da
 | Foundational project documentation | Completed |
 | Dataset acquisition and archive verification | Completed |
 | Initial population and year-wise label EDA | Completed |
-| Target taxonomy suitability and final label mapping | In Progress |
-| Data cleaning and modelling-dataset preparation | Pending |
+| Product target decision | Completed — original labels retained |
+| Issue suitability decision | In Progress — conditional; full tail metrics pending |
+| Target analysis scripts | Completed — synthetic smoke test only |
+| Actual target visuals from CFPB CSV | Pending — must run locally |
+| Modelling preparation script | Completed — synthetic smoke test only |
+| Actual modelling dataset and stratified split | Pending — must run locally |
 | PostgreSQL setup and data loading | Pending |
 | Analytical SQL queries | Pending |
 | Machine learning implementation | Pending |
@@ -33,85 +39,51 @@ Initial population and year-wise label EDA have been completed for the agreed da
 | System integration and testing | Pending |
 | Deployment and final documentation | Pending |
 
-## 3. Repository Information
+## 3. Dataset and Prior Verified Findings
 
-**GitHub Repository:**  
-https://github.com/tarun30t/customer-support-intelligence-system
+- Dataset: CFPB Consumer Complaint Database, August 11, 2026 snapshot from a third-party Hugging Face mirror.
+- Eligible period: January 1, 2022 through August 11, 2026, inclusive.
+- Prior verified snapshot counts: 17,021,062 total; 14,608,202 eligible; 2,966,449 eligible complaints with narratives (20.31%).
+- Prior narrative-bearing Product counts for the two leading credit-reporting labels: 1,671,759 and 458,587; combined 2,130,346 (approximately 71.8%).
+- Prior Issue concentration: largest class approximately 34.2%; top three approximately 67.0%.
+- The raw dataset remains local and must not be committed.
+- Prior results are retained as Execution 02 measurements; Execution 03 did not re-run them against the source file.
 
-**Local Development Environment:**
-- Windows with WSL
-- Visual Studio Code
-- Python 3.11
-- Git
+## 4. Target Decisions
 
-GitHub is the source of truth. Raw data and generated model artifacts are excluded from version control.
+### Product — primary target
 
-## 4. Dataset and EDA Status
+Retain Product as the primary prediction target. Do not merge the two dominant credit-reporting labels. Their temporal sequence and 2023 overlap suggest a taxonomy transition but do not establish semantic equivalence. Other historical Product variants also exist. Preserve all original Product strings. Do not consolidate, drop rare classes, reweight or oversample at preparation time.
 
-- Dataset: CFPB Consumer Complaint Database.
-- Snapshot date: August 11, 2026.
-- Source used: third-party Hugging Face mirror claiming to mirror the CFPB bulk export. It is not an official CFPB-hosted historical snapshot.
-- Snapshot records: 17,021,062.
-- Eligible date range: January 1, 2022 through August 11, 2026, inclusive.
-- Eligible complaints: 14,608,202.
-- Eligible complaints with narratives: 2,966,449.
-- Narrative availability: 20.31%.
-- ZIP checksum matched the checksum published by the mirror; archive integrity test passed.
-- Actual CSV headers and sample records were inspected.
-- Streaming Python CSV scans were used after Pandas-based scans were OOM-killed in the available WSL memory.
+### Issue — conditional secondary target
 
-The initial findings are documented in `reports/eda/eda_findings.md`.
+Retain Issue in the prepared dataset as auxiliary metadata only. Do not include an Issue classifier in the first modelling pipeline yet. Prior concentration is lower than the merged two-label Product view, but complete Issue tail metrics are not present in the previous committed summary. Revisit only after running `src/data/analyze_targets.py` on the exact CSV. Issue is conditional, not rejected.
 
-## 5. Target Assessment
+Detailed reasoning: `reports/eda/target_decision.md`.
 
-- `Product` remains the primary prediction target.
-- `Issue` remains a possible secondary target, subject to suitability assessment.
-- Original Product and Issue labels are preserved.
-- Two credit-reporting Product labels appear to reflect a historical taxonomy transition. If combined, they account for 2,130,346 narrative-bearing records (approximately 71.8% of the narrative-bearing population). This merge is a hypothesis only and has not been finalised.
-- Other Product label variants also appear across different years and require consideration before defining canonical labels.
-- Issue's largest narrative-bearing class accounts for approximately 34.2%; its three largest classes together account for approximately 67.0%.
-- No class weighting, oversampling, label consolidation, or rare-class exclusion decisions have been made.
+## 5. Added Preparation Code
 
-## 6. Approved Technical Decisions
+- `src/data/analyze_targets.py`: streams the source CSV and writes a JSON summary plus Product distribution, separate comparison of the two leading Product classes, full Issue distribution, and top-15 Issue distribution figures.
+- `src/data/prepare_modelling_data.py`: streams the raw CSV, filters eligible records with non-empty narratives and Product labels, performs conservative text cleanup, retains original Product and Issue labels, and generates a deterministic 80/20 stratified split with seed 42 where feasible.
+- `README_EXECUTION.md`: local execution instructions.
+- `reports/eda/target_decision.md`: concise target decision rationale.
 
-1. CFPB Consumer Complaint Database as the dataset.
-2. `Product` as the primary prediction target.
-3. `Issue` as a secondary target, conditional on suitability.
-4. PostgreSQL as the relational database.
-5. TF-IDF for text representation.
-6. Logistic Regression and Linear SVM for classification.
-7. FastAPI for backend development.
-8. Streamlit and Plotly for the dashboard.
-9. GitHub as the authoritative source of truth.
-10. Every scope change requires explicit approval.
+Text cleanup replaces BOM/NUL artefacts, collapses whitespace and trims. Case, punctuation and wording are preserved. The modelling target is the original Product string; `product_original` is retained for traceability.
 
-## 7. Current Implementation Status
+The raw scan is streamed. The preparation script loads only the filtered usable subset into Pandas for scikit-learn's stratified splitter; it does not load the full raw CSV into Pandas. The filtered subset is still large, so sufficient WSL memory is required.
 
-| Component | Status | Notes |
-|---|---|---|
-| Dataset acquisition | Completed | August 11, 2026 snapshot acquired and checksum checked |
-| Initial data inspection and EDA | Completed | Population and year-wise label distributions reviewed |
-| Final target taxonomy mapping | In Progress | Historical Product label transitions need assessment |
-| Data preprocessing | Pending | Awaiting target and sampling decisions |
-| Database | Pending | PostgreSQL not configured |
-| SQL analytics | Pending | Not implemented |
-| ML models | Pending | Not implemented |
-| Model evaluation | Pending | No model results available |
-| FastAPI | Pending | Not implemented |
-| Streamlit | Pending | Not implemented |
-| Deployment | Pending | Not started |
+## 6. Verification and Limitations
 
-## 8. Known Issues and Open Questions
+- Both scripts passed Python syntax compilation and a synthetic 100-row smoke test.
+- Synthetic test generated all expected figure files and dataset metadata.
+- Synthetic split: 100 usable rows, 2 balanced classes, 80 train / 20 test.
+- This is code-path validation only and is not CFPB dataset evidence.
+- Actual CFPB execution, dimensions, class distribution, exclusions, split feasibility, output integrity and visuals remain unverified because the source CSV was unavailable in this execution environment.
 
-- The historical mirror's provenance is based on its dataset-card claims and checksum; the checksum verifies file integrity against the published digest, not independent provenance.
-- Narrative availability is limited to 20.31% of eligible complaints.
-- Historical Product taxonomy transitions need careful treatment. Similar-looking labels must not be merged without a defensible basis.
-- The eventual modelling sample size and sampling strategy have not been finalised.
+## 7. Exact Next Task
 
-## 9. Next Work
-
-Continue the dataset suitability assessment, focusing on Product label history and narrative-bearing class representation. Preserve original labels and avoid committing to a canonical merge until justified. The master chat controls sequencing and any scope changes.
+Run the scripts locally in WSL against the extracted August 11, 2026 `complaints.csv`, review the actual target metrics and Issue tail, verify dataset dimensions and the split, then update this state and handoff with measured values. Do not begin TF-IDF or model training until this preparation checkpoint is verified.
 
 ---
 
-**State principle:** Record verified results separately from hypotheses and planned work. Never mark a discussed decision as final or implementation as complete without verification.
+**State principle:** Code completion, synthetic smoke tests and actual source-data results are distinct statuses. Record CFPB metrics only after a successful local run.
