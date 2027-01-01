@@ -45,7 +45,7 @@ def prepare(input_csv: Path, output_dir: Path) -> dict:
         raise FileNotFoundError(f"Input CSV not found: {input_csv}")
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    total_rows = eligible_date_rows = invalid_date_rows = 0
+    total_rows = eligible_date_rows = date_not_in_modelling_period_rows = 0
     missing_product_rows = empty_narrative_rows = 0
     original_counts: Counter[str] = Counter()
     product_counts: Counter[str] = Counter()
@@ -59,7 +59,7 @@ def prepare(input_csv: Path, output_dir: Path) -> dict:
             total_rows += 1
             date_value = (record.get("Date received") or "").strip()
             if not in_period(date_value):
-                invalid_date_rows += 1
+                date_not_in_modelling_period_rows += 1
                 continue
             eligible_date_rows += 1
 
@@ -166,7 +166,7 @@ def prepare(input_csv: Path, output_dir: Path) -> dict:
                 for year, counts in sorted(yearly_counts.items())
             },
             "exclusions": {
-                "invalid_or_out_of_range_date": invalid_date_rows,
+                "date_not_in_modelling_period": date_not_in_modelling_period_rows,
                 "missing_product_within_date_range": missing_product_rows,
                 "empty_narrative_with_product": empty_narrative_rows,
             },
