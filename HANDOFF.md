@@ -80,7 +80,7 @@ The actual CFPB `complaints.csv` was unavailable in this environment. Therefore:
 From the repository root, install dependencies and run:
 
 ```bash
-python -m pip install matplotlib pandas scikit-learn
+python -m pip install matplotlib numpy
 python src/data/analyze_targets.py \
   --input data/raw/complaints.csv \
   --output-dir reports/figures
@@ -89,7 +89,7 @@ python src/data/prepare_modelling_data.py \
   --output-dir data/processed
 ```
 
-Adjust only the input path if your extracted CSV is elsewhere. Do not commit raw or processed data. If memory pressure arises during stratification, capture the error and available memory rather than silently changing split semantics.
+Adjust only the input path if your extracted CSV is elsewhere. Do not commit raw or processed data. The two-pass preparation script avoids a full in-memory dataset; it still performs two sequential scans of the raw CSV.
 
 Expected outputs:
 
