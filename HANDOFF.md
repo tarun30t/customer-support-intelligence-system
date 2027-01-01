@@ -17,7 +17,16 @@
 - Document the engineering decision trail: question, evidence, alternatives, rationale, decision and limitations.
 - Do not commit raw or processed complaint data. Generated figures/analysis outputs under `reports/figures/` are currently local and untracked; do not add them without explicit review and approval.
 
-## 2. Dataset and Source
+## 2. Permanent Engineering Decision Record
+
+The permanent, append-only engineering decision history is `docs/DECISION_LOG.md`. It records the questions, evidence, alternatives, reasoning, decisions and limitations for the key project choices. Read it before proposing changes to an existing decision. Do not overwrite or recreate it when starting a new execution chat; append a superseding entry if a decision changes.
+
+Documentation roles:
+- `docs/DECISION_LOG.md`: durable reasoning and decision history.
+- `PROJECT_STATE.md`: concise current project state and milestone status.
+- `HANDOFF.md`: replaceable execution-chat handover.
+
+## 3. Dataset and Source
 
 - Dataset: CFPB Consumer Complaint Database.
 - Snapshot: August 11, 2026, obtained from the previously checksum-verified third-party Hugging Face mirror.
@@ -25,7 +34,7 @@
 - Snapshot contains 17,021,062 rows.
 - The raw dataset remains local and is not committed to Git.
 
-## 3. Target and Dataset Analysis Decisions
+## 4. Target and Dataset Analysis Decisions
 
 ### Product is the primary target
 
@@ -57,7 +66,7 @@ The 2026 Product distribution differed sharply from 2022–2025. Checking the or
 
 **Limited follow-up investigation:** Inspect monthly Product counts and shares for 2026, and compare all complaints with narrative-bearing complaints by month if the source supports it. Use this to assess whether the shift is abrupt and/or specific to narrative availability. Avoid broad additional EDA. Revisit the exclusion only if evidence warrants it.
 
-## 4. Actual Dataset Preparation Results
+## 5. Actual Dataset Preparation Results
 
 The user ran `src/data/prepare_modelling_data.py` locally against the source CSV. The supplied `preparation_metadata.json` reports:
 
@@ -96,7 +105,7 @@ The preparation metadata also confirms:
 
 **Important status distinction:** Candidate dataset extraction/filtering has run successfully and its metadata/counts have been supplied and reconciled. Do not describe the full modelling-data preparation workflow as complete: the planned approximately 300,000-record stratified sample and train/validation/test split have not yet been created. No model has been trained or evaluated.
 
-## 5. Current Preparation Script
+## 6. Current Preparation Script
 
 File: `src/data/prepare_modelling_data.py`
 
@@ -108,7 +117,7 @@ File: `src/data/prepare_modelling_data.py`
 - Does not sample, drop classes, apply class weights or create a split.
 - Checks that the number of rows written matches the usable-row count from the first pass.
 
-## 6. Sampling and Evaluation Plan — Pending
+## 7. Sampling and Evaluation Plan — Pending
 
 The current 2,861,122-row file is the candidate population, not the final model-training dataset.
 
@@ -121,7 +130,7 @@ Agreed next modelling-data step:
 
 Do not imply that the 300k sample or split already exists. Exact proportions and seed are not yet decided.
 
-## 7. Immediate Next Steps
+## 8. Immediate Next Steps
 
 1. Agree the 300k sampling and train/validation/test split details.
 2. Implement and run sampling/splitting; verify counts and class representation.
