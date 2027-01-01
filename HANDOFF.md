@@ -46,7 +46,7 @@ The specified local path `/home/tarun/projects/customer-support-intelligence-sys
 
 ## 4. Added Code and Documentation
 
-- `src/data/analyze_targets.py`: streaming eligible narrative scan; JSON statistics and three requested Product/Issue charts.
+- `src/data/analyze_targets.py`: streaming eligible narrative scan; JSON statistics and three requested charts (Product distribution, dominant Product comparison, and Issue distribution) with Issue tail metrics.
 - `src/data/prepare_modelling_data.py`: streaming raw CSV filter; conservative text cleanup; preserves Product and Issue; deterministic 80/20 stratified split with seed 42 where feasible.
 - `README_EXECUTION.md`: local run commands.
 - `reports/eda/target_decision.md`: target rationale.
@@ -54,13 +54,13 @@ The specified local path `/home/tarun/projects/customer-support-intelligence-sys
 
 Text cleaning is limited to BOM/NUL replacement, whitespace collapse and trimming. Case, punctuation and wording remain. Product strings are not consolidated.
 
-The raw CSV is read as a stream. Only the filtered modelling subset is loaded into Pandas for scikit-learn's stratified splitter. This avoids loading the full raw file into Pandas, but the filtered dataset still requires substantial memory.
+The raw CSV is read in two streaming passes. The first pass counts usable rows per Product class; the second uses compact per-class NumPy masks to write the gzip dataset with a deterministic stratified split. The full dataset is never loaded into Pandas.
 
 ## 5. Verification Performed
 
 - Scripts passed Python syntax compilation.
 - Synthetic 100-row smoke tests succeeded.
-- Synthetic test created the expected visuals, compressed dataset, metadata and distributions.
+- Synthetic test created all three target charts, the compressed dataset, metadata and class distributions.
 - Synthetic result: 100 rows, 2 balanced Product classes, 80 training / 20 testing.
 - Product and product_original fields were confirmed equal for synthetic rows; split tags covered all rows.
 
