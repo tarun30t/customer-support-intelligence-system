@@ -18,4 +18,4 @@ model target) and `product_original` (traceability), and retains Issue as metada
 The split is deterministic, 80/20 stratified, with seed 42 when feasible.
 
 The scripts enforce the approved date range, January 1, 2022 through August 11,
-2026 inclusive. Raw data and generated outputs remain untracked.
+2026 inclusive. Raw and processed datasets remain untracked; target figures and the JSON audit are generated locally for review.
