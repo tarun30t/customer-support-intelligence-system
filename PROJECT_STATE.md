@@ -112,7 +112,8 @@ Product shares for the major classes were broadly similar across 2022–2025. Th
 - `src/data/prepare_modelling_data.py`: two-pass streaming candidate dataset preparation; harmonizes Product, preserves original Product, retains Issue, and does not sample or split.
 - `HANDOFF.md`: detailed decisions, actual results, limitations and execution handoff.
 - `README_EXECUTION.md`: local execution instructions.
-- `reports/eda/target_decision.md`: target decision rationale.
+- `reports/eda/target_decision.md`: earlier target suitability discussion; its no-merge recommendation for the two credit-reporting labels is superseded by the later CFPB-taxonomy-based decision.
+- `docs/DECISION_LOG.md`: permanent, append-only record of engineering decisions, evidence, alternatives, rationale, status and limitations.
 
 Generated analysis outputs under `reports/figures/` are currently untracked/local. They have not been added to Git. Raw and processed complaint data remain local and should not be committed.
 
@@ -128,3 +129,10 @@ Generated analysis outputs under `reports/figures/` are currently untracked/loca
 ---
 
 **State principle:** Distinguish code implementation, synthetic tests, actual local data generation, sampling/splitting, model training and model evaluation. Only claim completion at the stage supported by verified results.
+
+
+## 7. Permanent Engineering Decision Record
+
+`docs/DECISION_LOG.md` is the durable record of why consequential engineering choices were made. It contains the evidence, alternatives, reasoning, decision and limitations for dataset/target selection, Issue scope, Product label harmonization, class imbalance and evaluation, date-window selection, the 2026 distribution shift, text preparation, streaming implementation, and the pending sample/split plan.
+
+This file is append-only in practice: do not replace it when creating a new execution handoff. If a decision changes, add a new dated entry that explicitly supersedes the previous decision while preserving the history. `PROJECT_STATE.md` remains the concise current snapshot; `HANDOFF.md` remains replaceable execution context.
