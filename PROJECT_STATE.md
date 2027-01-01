@@ -63,19 +63,19 @@ Detailed reasoning: `reports/eda/target_decision.md`.
 
 ## 5. Added Preparation Code
 
-- `src/data/analyze_targets.py`: streams the source CSV and writes a JSON summary plus Product distribution, separate comparison of the two leading Product classes, full Issue distribution, and top-15 Issue distribution figures.
+- `src/data/analyze_targets.py`: streams the source CSV and writes a JSON summary plus Product distribution, separate comparison of the two leading Product classes, full Issue distribution figure; the JSON also includes Issue class-tail statistics.
 - `src/data/prepare_modelling_data.py`: streams the raw CSV, filters eligible records with non-empty narratives and Product labels, performs conservative text cleanup, retains original Product and Issue labels, and generates a deterministic 80/20 stratified split with seed 42 where feasible.
 - `README_EXECUTION.md`: local execution instructions.
 - `reports/eda/target_decision.md`: concise target decision rationale.
 
 Text cleanup replaces BOM/NUL artefacts, collapses whitespace and trims. Case, punctuation and wording are preserved. The modelling target is the original Product string; `product_original` is retained for traceability.
 
-The raw scan is streamed. The preparation script loads only the filtered usable subset into Pandas for scikit-learn's stratified splitter; it does not load the full raw CSV into Pandas. The filtered subset is still large, so sufficient WSL memory is required.
+Both raw-data passes are streamed. The first pass counts Product classes; the second uses compact per-class NumPy boolean masks to assign the deterministic stratified split and write directly to gzip. The complete raw or usable dataset is never loaded into Pandas.
 
 ## 6. Verification and Limitations
 
 - Both scripts passed Python syntax compilation and a synthetic 100-row smoke test.
-- Synthetic test generated all expected figure files and dataset metadata.
+- Synthetic test generated all three target charts, the compressed modelling dataset and metadata.
 - Synthetic split: 100 usable rows, 2 balanced classes, 80 train / 20 test.
 - This is code-path validation only and is not CFPB dataset evidence.
 - Actual CFPB execution, dimensions, class distribution, exclusions, split feasibility, output integrity and visuals remain unverified because the source CSV was unavailable in this execution environment.
